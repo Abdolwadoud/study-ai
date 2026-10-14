@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إنشاء حساب - Study AI</title>
+    <title>Create an account - The International School</title>
 
     <style>
         * {
@@ -91,7 +91,7 @@
     <h1>إنشاء حساب</h1>
 
     <div class="subtitle">
-        أنشئ حسابك في Study AI
+        أنشئ حسابك في The International School
     </div>
 
     {% with messages = get_flashed_messages() %}
@@ -105,6 +105,28 @@
     {% endwith %}
 
     <form method="POST">
+        <select name="country" required style="width:100%;padding:14px;margin-bottom:14px;border-radius:10px;background:#0e1528;color:white">
+            <option value="">🌍 اختر الدولة</option>
+            <option value="Mauritania">موريتانيا</option>
+            <option value="Morocco">المغرب</option>
+            <option value="Algeria">الجزائر</option>
+            <option value="Senegal">السنغال</option>
+            <option value="France">فرنسا</option>
+            <option value="United States">الولايات المتحدة</option>
+            <option value="United Kingdom">المملكة المتحدة</option>
+            <option value="Other">دولة أخرى</option>
+        </select>
+        <input name="curriculum" placeholder="📚 المنهج الدراسي (مثال: الوطني أو البريطاني)" required>
+        <select name="school_level" required style="width:100%;padding:14px;margin-bottom:14px;border-radius:10px;background:#0e1528;color:white">
+            <option value="">🎓 اختر المرحلة الدراسية</option>
+            <option value="primary">الابتدائية</option>
+            <option value="middle">الإعدادية / المتوسطة</option>
+            <option value="secondary">الثانوية</option>
+            <option value="university">الجامعة</option>
+            <option value="other">أخرى</option>
+        </select>
+        <input name="school_grade" placeholder="📖 الصف أو السنة الدراسية" required>
+
 
         <input
             type="email"

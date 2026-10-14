@@ -74,6 +74,20 @@ def init_db():
             "ALTER TABLE users ADD COLUMN is_suspended INTEGER DEFAULT 0"
         )
 
+    # ترحيل آمن لأعمدة الملف الشخصي في SQLite وPostgreSQL
+    columns = _table_columns(conn, "users")
+    profile_columns = {
+        "country": "TEXT",
+        "curriculum": "TEXT",
+        "school_level": "TEXT",
+        "school_grade": "TEXT",
+    }
+    for column, column_type in profile_columns.items():
+        if column not in columns:
+            conn.execute(
+                f"ALTER TABLE users ADD COLUMN {column} {column_type}"
+            )
+
     # ترحيل آمن لقواعد البيانات القديمة
     columns = _table_columns(conn, "users")
     if "is_admin" not in columns:
@@ -238,6 +252,11 @@ def register():
     email = request.form.get("email", "").strip().lower()
     phone = request.form.get("phone", "").strip()
     password = request.form.get("password", "")
+    country = request.form.get("country", "").strip()
+    curriculum = request.form.get("curriculum", "").strip()
+    school_level = request.form.get("school_level", "").strip()
+    school_grade = request.form.get("school_grade", "").strip()
+
 
     if not email and not phone:
         flash("أدخل البريد الإلكتروني أو رقم الهاتف.")
@@ -276,15 +295,20 @@ def register():
         email or None,
         phone or None,
         generate_password_hash(password),
-        datetime.now(timezone.utc).isoformat()
+        datetime.now(timezone.utc).isoformat(),
+        country or None,
+        curriculum or None,
+        school_level or None,
+        school_grade or None
     )
 
     if conn.postgres:
         cursor = conn.execute(
             """
             INSERT INTO users
-            (email, phone, password_hash, verified, created_at)
-            VALUES (?, ?, ?, 1, ?)
+            (email, phone, password_hash, verified, created_at,
+             country, curriculum, school_level, school_grade)
+            VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)
             RETURNING id
             """,
             user_values
@@ -294,8 +318,9 @@ def register():
         cursor = conn.execute(
             """
             INSERT INTO users
-            (email, phone, password_hash, verified, created_at)
-            VALUES (?, ?, ?, 1, ?)
+            (email, phone, password_hash, verified, created_at,
+             country, curriculum, school_level, school_grade)
+            VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)
             """,
             user_values
         )
