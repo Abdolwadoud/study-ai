@@ -526,158 +526,61 @@ if __name__ == "__main__":
 # توليد سؤال للاختبارات
 # =========================
 
+
 def _level_subject_books(books, stage, level, subject):
-    """اختيار كتب المرحلة والسنة والمادة."""
+    """اختيار الكتب حسب رمز المادة ورقم السنة في اسم الملف."""
 
     stage = (stage or "").strip().lower()
     level = str(level or "").strip()
     subject = (subject or "").strip().lower()
 
-    # أسماء المواد بالعربية والإنجليزية
-    subject_aliases = {
-        "arabic": ["arabic", "عرب"],
-        "math": ["math", "رياض"],
-        "french": ["french", "français", "francais", "فرنس"],
-        "english": ["english", "انكليزي", "انجليزية", "إنكليزية", "إنجليزية"],
-        "science": ["science", "علوم"],
-        "history": ["history", "hist", "تاريخ"],
-        "geography": ["geography", "geo", "جغراف"],
-        "islamic": ["islamic", "اسلام", "إسلام"],
-        "civics": ["civics", "مدنية", "مدني"],
-        "physics": ["physics", "phys", "فيزياء", "فيزيا"],
-        "chemistry": ["chemistry", "chem", "كيمياء"],
-        "philosophy": ["philosophy", "فلسفة"],
-        "fiqh": ["fiqh", "فقه"],
+    subject_codes = {
+        "arabic": ["AR"],
+        "math": ["MA", "MATHE"],
+        "french": ["FR"],
+        "english": ["ANG", "EN"],
+        "science": ["SN", "IC"],
+        "history": ["HIST"],
+        "geography": ["GEO"],
+        "islamic": ["IS", "IC"],
+        "civics": ["SV"],
+        "physics": ["PH", "PHY"],
+        "chemistry": ["CH", "CHEM"],
+        "philosophy": ["PHIL"],
+        "fiqh": ["FIQH"],
     }
 
-    aliases = subject_aliases.get(subject, [subject])
+    codes = subject_codes.get(subject)
+
+    if not codes:
+        return {}
+
+    # التحقق من أن السنة ضمن نطاق المرحلة
+    valid_levels = {
+        "primary": {"1", "2", "3", "4", "5", "6"},
+        "middle": {"1", "2", "3", "4"},
+        "secondary": {"5", "6", "7"},
+    }
+
+    if stage in valid_levels and level not in valid_levels[stage]:
+        return {}
 
     selected = {}
 
     for filename, text in books.items():
-        name = filename.lower()
+        name = filename.upper()
+        base = name.split("/")[-1]
 
-        # -------------------------
-        # الإعدادي
-        # -------------------------
-        if stage in ("middle", "college", "إعدادي", "الإعدادي", "الاعدادي"):
-            if "college" not in name:
-                continue
+        # رمز المادة في بداية اسم الملف
+        if not any(base.startswith(code + "-") for code in codes):
+            continue
 
-            # السنة
-            level_patterns = {
-                "1": ["arabic_1_college", "السنة-الاولى-الاعدادية",
-                      "السنة-الأولى-الاعدادية"],
-                "2": ["arabic_2_college", "السنة-الثانية-الاعدادية",
-                      "السنة-الثانية-الإعدادية"],
-                "3": ["arabic_3_college", "السنة-الثالثة-الاعدادية",
-                      "السنة-الثالثة-الإعدادية"],
-                "4": ["arabic_4_college", "السنة-الرابعة-الاعدادية",
-                      "السنة-الرابعة-الإعدادية"],
-            }
+        # استخراج رقم السنة من رموز مثل 1AS أو 5AF
+        year_pattern = rf"(^|[-_]){re.escape(level)}(?:AS|AF)(?=[-_.])"
 
-            patterns = level_patterns.get(level, [])
-
-            # العربية لها أسماء استخراج مختصرة مثل arabic_2_college
-            if subject in ("arabic", "عربي", "العربية"):
-                if patterns and not any(x in name for x in patterns):
-                    continue
-            else:
-                # بالنسبة لبقية المواد نتحقق من اسم المادة والسنة
-                if not any(alias in name for alias in aliases):
-                    continue
-
-                year_words = {
-                    "1": ["الاولى", "الأولى", "_1_", "-1-", "1_college"],
-                    "2": ["الثانية", "_2_", "-2-", "2_college"],
-                    "3": ["الثالثة", "_3_", "-3-", "3_college"],
-                    "4": ["الرابعة", "_4_", "-4-", "4_college"],
-                }
-
-                if level in year_words:
-                    if not any(x in name for x in year_words[level]):
-                        continue
-
-            selected[filename] = text
-
-        # -------------------------
-        # الثانوي
-        # -------------------------
-        elif stage in ("secondary", "high", "ثانوي", "الثانوي"):
-            if "secondaire" not in name:
-                continue
-
-            if not any(alias in name for alias in aliases):
-                continue
-
-            year_words = {
-                "5": ["الخامسة", "5as", "5-"],
-                "6": ["السادسة", "6as", "6-"],
-                "7": ["السابعة", "7as", "7-"],
-            }
-
-            if level in year_words:
-                if not any(x in name for x in year_words[level]):
-                    continue
-
+        if re.search(year_pattern, base):
             selected[filename] = text
 
     return selected
 
-
-def generate_quiz_question(subject, stage=None, level=None, term=None):
-    books = load_books()
-
-    # إذا أرسلت المرحلة والسنة، استخدم الكتاب المطابق لهما
-    if stage and level:
-        selected_books = _level_subject_books(
-            books,
-            stage,
-            level,
-            subject
-        )
-
-    # توافق مع النظام القديم
-    else:
-        selected_books = get_subject_books(books, subject)
-
-    if not selected_books:
-        return None
-
-    all_questions = []
-
-    for filename, text in selected_books.items():
-        questions = make_questions(text)
-
-        for question in questions:
-            question["book"] = filename
-            all_questions.append(question)
-
-    if not all_questions:
-        return None
-
-    question = random.choice(all_questions)
-
-    answers = list({
-        q["answer"]
-        for q in all_questions
-        if q["answer"] != question["answer"]
-        and len(q["answer"].strip()) >= 2
-    })
-
-    random.shuffle(answers)
-
-    options = [question["answer"]] + answers[:3]
-
-    while len(options) < 4:
-        options.append("لا توجد إجابة")
-
-    random.shuffle(options)
-
-    return {
-        "question": question["question"],
-        "options": options,
-        "answer": options.index(question["answer"]),
-        "source": question["book"]
-    }
 

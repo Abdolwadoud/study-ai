@@ -12,7 +12,12 @@ app.secret_key = os.environ.get(
     "change-this-secret-key"
 )
 
+
 app.register_blueprint(auth)
+
+from quiz_system.routes import quiz_bp
+app.register_blueprint(quiz_bp)
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 BOOKS_FOLDER = os.path.join(BASE_DIR, "books")
@@ -239,44 +244,6 @@ def open_book(filename):
 
 def quizzes():
     return render_template("quizzes.html")
-@app.route("/quizzes")
-def quizzes():
-    return render_template("quizzes.html")
-
-
-@app.route("/api/quiz/question")
-def quiz_question():
-    from ai_engine import generate_quiz_question
-
-    subject = request.args.get("subject", "").strip()
-    stage = request.args.get("stage", "").strip()
-    level = request.args.get("level", "").strip()
-    term = request.args.get("term", "").strip()
-
-    if not subject:
-        return jsonify({
-            "success": False,
-            "error": "لم يتم تحديد المادة"
-        }), 400
-
-    question = generate_quiz_question(
-        subject,
-        stage=stage,
-        level=level,
-        term=term
-    )
-
-    if not question:
-        return jsonify({
-            "success": False,
-            "error": "لم أجد كتابًا أو أسئلة مناسبة لهذه المرحلة والسنة والمادة"
-        }), 404
-
-    return jsonify({
-        "success": True,
-        "question": question
-    })
-
 @app.route("/flashcards")
 def flashcards():
     return render_template("flashcards.html")
